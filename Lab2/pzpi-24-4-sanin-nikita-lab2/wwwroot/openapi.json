@@ -1,0 +1,1642 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ShelterCare",
+    "version": "1.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5080"
+    }
+  ],
+  "paths": {
+    "/api/animals": {
+      "get": {
+        "summary": "Отримати список · animals",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/animals"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "name": "Луна",
+                    "species": "кіт"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "animals"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · animals",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/animals"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Луна",
+                  "species": "кіт"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "animals"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/animals"
+              },
+              "example": {
+                "name": "Луна",
+                "species": "кіт"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/animals/{id}": {
+      "get": {
+        "summary": "Знайти запис · animals",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/animals"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Луна",
+                  "species": "кіт"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "animals"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · animals",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/animals"
+                },
+                "example": {
+                  "id": 1,
+                  "name": "Луна",
+                  "species": "кіт"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "animals"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/animals"
+              },
+              "example": {
+                "name": "Луна",
+                "species": "кіт"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · animals",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "animals"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/enclosures": {
+      "get": {
+        "summary": "Отримати список · enclosures",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/enclosures"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "code": "A-01"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "enclosures"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · enclosures",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/enclosures"
+                },
+                "example": {
+                  "id": 1,
+                  "code": "A-01"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "enclosures"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/enclosures"
+              },
+              "example": {
+                "code": "A-01"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/enclosures/{id}": {
+      "get": {
+        "summary": "Знайти запис · enclosures",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/enclosures"
+                },
+                "example": {
+                  "id": 1,
+                  "code": "A-01"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "enclosures"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · enclosures",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/enclosures"
+                },
+                "example": {
+                  "id": 1,
+                  "code": "A-01"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "enclosures"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/enclosures"
+              },
+              "example": {
+                "code": "A-01"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · enclosures",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "enclosures"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/stays": {
+      "get": {
+        "summary": "Отримати список · stays",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/stays"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "animalId": 1,
+                    "enclosureId": 1,
+                    "start": "2026-12-01T10:00:00Z",
+                    "end": null
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "stays"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · stays",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/stays"
+                },
+                "example": {
+                  "id": 1,
+                  "animalId": 1,
+                  "enclosureId": 1,
+                  "start": "2026-12-01T10:00:00Z",
+                  "end": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "stays"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/stays"
+              },
+              "example": {
+                "animalId": 1,
+                "enclosureId": 1,
+                "start": "2026-12-01T10:00:00Z",
+                "end": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stays/{id}": {
+      "get": {
+        "summary": "Знайти запис · stays",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/stays"
+                },
+                "example": {
+                  "id": 1,
+                  "animalId": 1,
+                  "enclosureId": 1,
+                  "start": "2026-12-01T10:00:00Z",
+                  "end": null
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "stays"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · stays",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/stays"
+                },
+                "example": {
+                  "id": 1,
+                  "animalId": 1,
+                  "enclosureId": 1,
+                  "start": "2026-12-01T10:00:00Z",
+                  "end": null
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "stays"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/stays"
+              },
+              "example": {
+                "animalId": 1,
+                "enclosureId": 1,
+                "start": "2026-12-01T10:00:00Z",
+                "end": null
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · stays",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "stays"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/observations": {
+      "get": {
+        "summary": "Отримати список · observations",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/observations"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "stayId": 1,
+                    "note": "Активна"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "observations"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · observations",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/observations"
+                },
+                "example": {
+                  "id": 1,
+                  "stayId": 1,
+                  "note": "Активна"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "observations"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/observations"
+              },
+              "example": {
+                "stayId": 1,
+                "note": "Активна"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/observations/{id}": {
+      "get": {
+        "summary": "Знайти запис · observations",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/observations"
+                },
+                "example": {
+                  "id": 1,
+                  "stayId": 1,
+                  "note": "Активна"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "observations"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · observations",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/observations"
+                },
+                "example": {
+                  "id": 1,
+                  "stayId": 1,
+                  "note": "Активна"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "observations"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/observations"
+              },
+              "example": {
+                "stayId": 1,
+                "note": "Активна"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · observations",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "observations"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "summary": "Отримати список · tasks",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/tasks"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "stayId": 1,
+                    "title": "Замінити воду",
+                    "done": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "tasks"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · tasks",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/tasks"
+                },
+                "example": {
+                  "id": 1,
+                  "stayId": 1,
+                  "title": "Замінити воду",
+                  "done": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "tasks"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/tasks"
+              },
+              "example": {
+                "stayId": 1,
+                "title": "Замінити воду",
+                "done": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/{id}": {
+      "get": {
+        "summary": "Знайти запис · tasks",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/tasks"
+                },
+                "example": {
+                  "id": 1,
+                  "stayId": 1,
+                  "title": "Замінити воду",
+                  "done": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "tasks"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · tasks",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/tasks"
+                },
+                "example": {
+                  "id": 1,
+                  "stayId": 1,
+                  "title": "Замінити воду",
+                  "done": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "tasks"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/tasks"
+              },
+              "example": {
+                "stayId": 1,
+                "title": "Замінити воду",
+                "done": false
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · tasks",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "tasks"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sensors": {
+      "get": {
+        "summary": "Отримати список · sensors",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/sensors"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "enclosureId": 1,
+                    "serial": "T-01"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "sensors"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · sensors",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sensors"
+                },
+                "example": {
+                  "id": 1,
+                  "enclosureId": 1,
+                  "serial": "T-01"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "sensors"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sensors"
+              },
+              "example": {
+                "enclosureId": 1,
+                "serial": "T-01"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sensors/{id}": {
+      "get": {
+        "summary": "Знайти запис · sensors",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sensors"
+                },
+                "example": {
+                  "id": 1,
+                  "enclosureId": 1,
+                  "serial": "T-01"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "sensors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · sensors",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sensors"
+                },
+                "example": {
+                  "id": 1,
+                  "enclosureId": 1,
+                  "serial": "T-01"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "sensors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sensors"
+              },
+              "example": {
+                "enclosureId": 1,
+                "serial": "T-01"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · sensors",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "sensors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/readings": {
+      "get": {
+        "summary": "Отримати список · readings",
+        "responses": {
+          "200": {
+            "description": "Отримати список",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/readings"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "sensorId": 1,
+                    "measuredAt": "2026-12-01T10:15:00Z",
+                    "celsius": 21.5
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "readings"
+        ]
+      },
+      "post": {
+        "summary": "Створити запис · readings",
+        "responses": {
+          "201": {
+            "description": "Створити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/readings"
+                },
+                "example": {
+                  "id": 1,
+                  "sensorId": 1,
+                  "measuredAt": "2026-12-01T10:15:00Z",
+                  "celsius": 21.5
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "readings"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/readings"
+              },
+              "example": {
+                "sensorId": 1,
+                "measuredAt": "2026-12-01T10:15:00Z",
+                "celsius": 21.5
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/readings/{id}": {
+      "get": {
+        "summary": "Знайти запис · readings",
+        "responses": {
+          "200": {
+            "description": "Знайти запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/readings"
+                },
+                "example": {
+                  "id": 1,
+                  "sensorId": 1,
+                  "measuredAt": "2026-12-01T10:15:00Z",
+                  "celsius": 21.5
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          }
+        },
+        "tags": [
+          "readings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Замінити запис · readings",
+        "responses": {
+          "200": {
+            "description": "Замінити запис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/readings"
+                },
+                "example": {
+                  "id": 1,
+                  "sensorId": 1,
+                  "measuredAt": "2026-12-01T10:15:00Z",
+                  "celsius": 21.5
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "400": {
+            "description": "Некоректні поля або JSON"
+          },
+          "415": {
+            "description": "Потрібен application/json"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "readings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/readings"
+              },
+              "example": {
+                "sensorId": 1,
+                "measuredAt": "2026-12-01T10:15:00Z",
+                "celsius": 21.5
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Видалити запис · readings",
+        "responses": {
+          "204": {
+            "description": "Видалити запис"
+          },
+          "404": {
+            "description": "Запис відсутній"
+          },
+          "409": {
+            "description": "Конфлікт ключів або одночасні зміни"
+          }
+        },
+        "tags": [
+          "readings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "animals": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "species": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name",
+          "species"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "name": "Луна",
+          "species": "кіт"
+        }
+      },
+      "enclosures": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "code": "A-01"
+        }
+      },
+      "stays": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "animalId": {
+            "type": "integer"
+          },
+          "enclosureId": {
+            "type": "integer"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": false,
+            "description": "UTC, суфікс Z. Кінець має бути пізніше за початок."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "UTC, суфікс Z. Кінець має бути пізніше за початок."
+          }
+        },
+        "required": [
+          "animalId",
+          "enclosureId",
+          "start"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "animalId": 1,
+          "enclosureId": 1,
+          "start": "2026-12-01T10:00:00Z",
+          "end": null
+        }
+      },
+      "observations": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "stayId": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "stayId",
+          "note"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "stayId": 1,
+          "note": "Активна"
+        }
+      },
+      "tasks": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "stayId": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stayId",
+          "title",
+          "done"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "stayId": 1,
+          "title": "Замінити воду",
+          "done": false
+        }
+      },
+      "sensors": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "enclosureId": {
+            "type": "integer"
+          },
+          "serial": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "enclosureId",
+          "serial"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "enclosureId": 1,
+          "serial": "T-01"
+        }
+      },
+      "readings": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "sensorId": {
+            "type": "integer"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": false,
+            "description": "UTC, суфікс Z. Кінець має бути пізніше за початок."
+          },
+          "celsius": {
+            "type": "number",
+            "minimum": -50,
+            "maximum": 80,
+            "multipleOf": 0.01
+          }
+        },
+        "required": [
+          "sensorId",
+          "measuredAt",
+          "celsius"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "sensorId": 1,
+          "measuredAt": "2026-12-01T10:15:00Z",
+          "celsius": 21.5
+        }
+      }
+    }
+  }
+}

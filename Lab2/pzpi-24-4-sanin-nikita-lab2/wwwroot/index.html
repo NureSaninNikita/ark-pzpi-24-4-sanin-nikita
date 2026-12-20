@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShelterCare • Перевірка API</title>
+<style>
+*{box-sizing:border-box}body{max-width:1000px;margin:6vh auto;padding:20px;font:17px system-ui;background:#f2f6f5;color:#142f38}
+header,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}a{margin-left:auto;color:#10695c}
+section{background:white;border:1px solid #d5e0dc;border-radius:16px;padding:24px;margin-top:18px}
+select,input,button,textarea{font:inherit;border:1px solid #b2c5bd;border-radius:7px;padding:11px;background:white}
+button{color:white;background:#096258;cursor:pointer}input{width:125px}textarea,pre{font:16px/1.6 monospace;width:100%;overflow:auto}
+pre{min-height:110px;max-height:380px}b{color:#10695c}p{line-height:1.55}h1{margin:0}output{font-weight:bold}
+</style>
+<header><h1>ShelterCare</h1><a href="/openapi.json">OpenAPI 3.0</a></header>
+<p>Перевірка REST API · Для списку залиште ID порожнім. У вкладених записах укажіть фактичні ідентифікатори зі своїх відповідей.</p>
+<section><form><select id="method" aria-label="Метод"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+<select id="resource" aria-label="Ресурс"></select><input id="key" type="number" placeholder="ID" min="1">
+<button>Надіслати</button></form>
+<p><b id="route"></b></p><textarea id="payload" rows="6" aria-label="JSON"></textarea></section>
+<section><output>Відповідь сервера</output><pre></pre></section>
+<script type="module">
+const el=id=>document.getElementById(id);
+const method=el('method'),resource=el('resource'),key=el('key'),payload=el('payload');
+const spec=await (await fetch('/openapi.json')).json();
+for(const name of Object.keys(spec.components.schemas)) resource.add(new Option(name,name));
+function update(){
+ const m=method.value;
+ key.disabled=m==='POST';
+ key.required=['PUT','DELETE'].includes(m);
+ payload.hidden=!['POST','PUT'].includes(m);
+ el('route').textContent='/api/'+resource.value+(!key.disabled&&key.value?'/'+key.value:'');
+}
+function example(){
+ key.value='';
+ payload.value=JSON.stringify(spec.components.schemas[resource.value].example,null,2);
+ update();
+}
+resource.onchange=example;
+method.onchange=key.oninput=update;
+example();
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const url=el('route').textContent,m=method.value;
+ const out=document.querySelector('output'),pre=document.querySelector('pre');
+ try{
+  const options={method:m};
+  if(!payload.hidden){
+   options.headers={'Content-Type':'application/json'};
+   options.body=JSON.stringify(JSON.parse(payload.value));
+  }
+  const res=await fetch(url,options);
+  const text=await res.text();
+  out.textContent=m+' '+url+'   →   HTTP '+res.status;
+  out.style.color=res.ok?'#10695c':'#a02d11';
+  pre.textContent=text?JSON.stringify(JSON.parse(text),null,2):'Без тіла відповіді';
+  if(res.ok&&m==='POST')key.value=JSON.parse(text).id;
+  update();
+ }catch(err){out.textContent='Помилка';pre.textContent=err.message}
+};
+</script></html>
