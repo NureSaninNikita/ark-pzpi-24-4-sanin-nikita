@@ -1,1 +1,597 @@
+﻿МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+       Харківський національний університет радіоелектроніки
 
+
+
+
+                              Кафедра ПІ
+
+
+
+
+                                 ЗВІТ
+                з лабораторної роботи № 3 з дисципліни
+      «Аналіз та рефакторинг коду програмного забезпечення»
+
+
+               на тему «Розробка бізнес-логіки та функцій
+       адміністрування серверної частини програмної системи»
+
+
+
+
+Виконав:                                           Перевірив:
+ст. гр. ПЗПІ-24-4
+Санін Н. А.                                        Дашенков Д. С.
+ХА14834458
+
+
+
+
+                              Харків 2026
+
+Завдання
+Розробити бізнес-логіку та функції адміністрування сервера ShelterCare, описати взаємодію компонентів за допомогою UML і перевірити роботу системи.
+
+1 МЕТА РОБОТИ ТА ІНЖЕНЕРНІ РІШЕННЯ
+
+    Мета роботи – розробити бізнес-логіку та функції адміністрування
+серверної частини програмної системи для моніторингу стану тварин у
+притулках ShelterCare, спроєктувати алгоритми обробки даних, рольову
+модель та перевірити коректність правил.
+
+    Серверну частину створено на основі лабораторної роботи № 2
+засобами C#, ASP.NET Core Web API, Entity Framework Core та MySQL.
+Збережено сутності Animal, Enclosure, Stay, Sensor, Reading, Observation і
+CareTask. Додано облікові записи Account, налаштування Settings, журнал
+Audit та оповіщення Alert.
+
+    Вебклієнт надсилає HTTP-запити з даними JSON до локального сервера.
+Після автентифікації сервер визначає роль користувача, перевіряє вхідні
+дані, виконує операцію предметної області, зберігає результат у БД та
+формує відповідь. Для відокремлення даних від лабораторної роботи № 2
+використано БД sheltercare_lab3.
+
+    Замість універсальних операцій редагування і видалення введено окремі
+маршрути для переміщення, архівування, виконання й підтвердження
+завдання. Це запобігає обходу правил через безпосередню зміну полів.
+
+    Прийнято модель одного притулку та одного серверного процесу.
+Запити, що змінюють стан, виконуються послідовно за допомогою
+SemaphoreSlim; зміни пов’язаних записів зберігаються разом. Діаграму
+діяльності наведено в додатку А, діаграму взаємодії – в додатку Б.
+
+2 БІЗНЕС-ЛОГІКА СЕРВЕРНОЇ ЧАСТИНИ
+
+    2.1 Розміщення тварини. Сервер перевіряє існування тварини й вольєра,
+ознаку архівування, поточне розміщення та місткість. Якщо кількість
+активних періодів дорівнює місткості, запит відхиляється з кодом 409. Під
+час переміщення попередній період завершується, а новий починається в
+той самий момент UTC. Історію не видаляють.
+Лістинг 2.1 – Перевірка місткості та переміщення
+172     var occupied=await
+    db.Set<Stay>().CountAsync(x=>x.EnclosureId==v.EnclosureId && x.End==null);
+173     if(!BusinessRules.HasSpace(occupied,enclosure.Capacity)) return
+    Conflict("Вольєр заповнений");
+174     if(old is not null) old.End=now;
+175     var stay=new
+    Stay{AnimalId=v.AnimalId,EnclosureId=v.EnclosureId,Start=now};
+176     db.Add(stay); Log(db,Actor(c),"stay.move",$"{v.AnimalId} ->
+    {v.EnclosureId}");
+177     await db.SaveChangesAsync(); return
+    Results.Created($"/api/stays/{stay.Id}",stay);
+178 });
+
+
+    2.2 Обробка вимірювань. Температуру приймають у межах технічного
+діапазону від −50 до 80 °C з точністю до сотих. Унікальний ключ SensorId і
+MeasuredAt захищає від дублікатів. Межі оповіщення задає адміністратор;
+значення на межі вважаються допустимими.
+
+    Якщо температура менша за нижню або більша за верхню межу, сервер
+створює оповіщення. Вимірювання, оповіщення та запис аудиту
+зберігаються в одній транзакції. Межі 18 і 27 °C є демонстраційними
+параметрами, а не нормами утримання конкретного виду тварини.
+
+    2.3 Завдання догляду. Працівник призначає завдання із терміном та
+виконавцем. Волонтер може виконувати лише призначені йому завдання;
+підтвердження доступне працівнику або адміністратору. Черга перевірок
+містить прострочені, виконані без підтвердження завдання й відкриті
+оповіщення.
+
+3 МАТЕМАТИЧНІ МЕТОДИ ОБРОБКИ ДАНИХ
+
+    Для аналізу умов утримання сервер поєднує періоди перебування
+тварини, вольєри, датчики та вимірювання. Відбирає вимірювання, час яких
+належить інтервалу [Start; End), а для незавершеного періоду – від Start.
+Така умова усуває подвійний облік показника на межі періодів.
+
+    Для N температурних значень обчислюються мінімум, максимум і
+середнє арифметичне. Середнє дорівнює сумі значень, поділеній на N. За
+відсутності значень результати дорівнюють null. Частка своєчасно
+виконаних завдань обчислюється як 100 × K / M, де K – кількість виконаних
+до терміну включно, M – загальна кількість виконаних. Якщо M = 0,
+повертається null.
+Лістинг 3.1 – Функції визначення відхилення та розрахунку статистики
+  3       // Межі включні; відхиленням вважається вихід за них.
+  4       public static bool IsOutside(decimal value, decimal min, decimal max)
+  5           => value < min || value > max;
+  6
+  7       public static bool HasSpace(int occupied, int capacity) => occupied <
+      capacity;
+  8
+  9     public static (decimal? Min, decimal? Max, decimal? Average)
+    Temperature(IReadOnlyList<decimal> values)
+ 10         => values.Count == 0 ? (null, null, null) : (values.Min(),
+    values.Max(), decimal.Round(values.Average(), 2));
+ 11
+ 12     public static decimal? OnTimePercent(int timely, int completed)
+ 13         => completed == 0 ? null : decimal.Round(100m * timely / completed,
+    2);
+
+
+    Приклад розрахунку: для значень 22 і 30 °C мінімум становить 22 °C,
+максимум – 30 °C, середнє – 26 °C. За меж 18–27 °C другий показник
+спричиняє оповіщення. Для двох своєчасно виконаних завдань із трьох
+завершених частка становить 66,67 %.
+
+4 ФУНКЦІЇ АДМІНІСТРУВАННЯ
+
+    Ролі: admin – облікові записи, налаштування, аудит, усі операції
+працівника та реєстрація датчиків; staff – тварини, вольєри, розміщення,
+спостереження, завдання, підтвердження та статистика; volunteer – власні
+завдання та ручні спостереження; device – надсилання вимірювань.
+
+    Паролі зберігаються як хеші PasswordHasher. Під час входу створюється
+випадковий токен, хеш якого зберігається в пам’яті сервера протягом
+восьми годин. У кожному запиті перевіряється чинність сесії та активність
+облікового запису. Зміна ролі або статусу відкликає сесії. Заборонено
+деактивувати або понизити власний обліковий запис адміністратора.
+Лістинг 4.1 – Зміна ролі та активності облікового запису
+100 admin.MapPut("/users/{id:int}", async Task<IResult> (HttpContext c, int id,
+    UserUpdate v, ShelterDb db) =>
+101 {
+102     if (!Is(c,"admin")) return Results.StatusCode(403);
+103     if (!ValidRole(v.Role)) return Bad("Невідома роль");
+104     var u = await db.FindAsync<Account>(id);
+105     if (u is null) return Results.NotFound();
+106     if (id == Actor(c).Id && (!v.Active || v.Role != "admin")) return
+    Conflict("Не можна заблокувати або понизити власний акаунт");
+107     u.Role = v.Role; u.Active = v.Active;
+108     Log(db, Actor(c), "user.update", u.Login);
+109     await db.SaveChangesAsync();
+110     foreach (var session in sessions.Where(x => x.Value.Id == id))
+    sessions.TryRemove(session.Key, out _);
+111     return Results.Ok(Public(u));
+
+
+    Адміністратор задає нижню та верхню межі температури. Зміни
+параметрів, реєстрація облікових записів, переміщення, вимірювання та
+операції догляду створюють записи аудиту з автором, часом, назвою дії та
+деталями. Перегляд журналу обмежено роллю admin.
+
+5 ПЕРЕВІРКА РОБОТИ СИСТЕМИ
+
+    Серверний код скомпільовано без помилок і попереджень. Проєкт
+Tests/Rules виконав 10 модульних перевірок функцій BusinessRules. Усі
+результати збіглися з очікуваними.
+Таблиця 5.1 – Результати модульних перевірок
+
+Сценарій                                  Очікувано       Отримано
+
+18 і 27 °C на межах                       false / false   false / false
+
+17,99 і 27,01 °C                          true / true     true / true
+
+Вільний / зайнятий вольєр                 true / false    true / false
+
+Температури 22 і 30 °C                    22; 30; 26      22; 30; 26
+
+Порожній набір                            null            null
+
+2 з 3 вчасно                              66,67 %         66,67 %
+
+0 завершених                              null            null
+
+
+     Сценарій Tests/test_api.py виконав 53 HTTP-перевірки на локальному
+сервері з MySQL. Усі коди відповідей збіглися з очікуваними. Для
+вимірювань 22 і 30 °C сервер повернув середнє 26 °C. Повторний запис
+показника за той самий момент часу відхилено з кодом 409, а значення 90 °C
+– з кодом 400.
+
+    Сервер відхилив спробу волонтера підтвердити завдання (403). Після
+блокування облікового запису запит із попереднім токеном отримав
+відповідь 401. Журнал аудиту містив запис про зміну облікового запису.
+Після завершення тестування перевірено наявність записів у таблицях
+MySQL.
+
+6 ВИСНОВКИ
+
+    Розроблено серверну бізнес-логіку для обліку тварин, контролю
+місткості, обробки показників температури та виконання завдань догляду.
+Додано автентифікацію, рольове розмежування доступу, управління
+обліковими записами, налаштування меж температури та журнал аудиту.
+Модульні перевірки підтвердили правильність обчислення статистики і
+граничних умов.
+
+    Реалізація є локальним навчальним прототипом. Роль пристрою не
+обмежена окремим датчиком, токени не зберігаються після перезапуску;
+HTTPS, сертифікати, резервування, повний імпорт і експорт, інтеграція
+Gemini, визначення тривалості відхилень, контроль актуальності показників
+та фізична взаємодія з IoT потребують подальшої реалізації.
+
+    Для демонстрації передбачено HTTP-клієнт у браузері, запуск
+автоматичного сценарію та перегляд даних у MySQL Workbench. Опис
+маршрутів API наведено в файлі wwwroot/api-spec.txt, інструкцію запуску –
+у README.md.
+
+    Успішно пройдено 10 модульних і 53 HTTP-перевірки. Інтеграційний
+сценарій підтвердив, що сервер обмежує доступ до адміністративних
+операцій, зберігає історію переміщень і виявляє прострочені завдання.
+
+   Відеозапис функціонального тестування на YouTube
+   https://youtu.be/m91FcjQfWfk
+
+Додаток А
+UML-діаграми діяльності
+
+А.1. Обробка температури (Diagrams/activity-temperature.puml)
+Сервер перевіряє права, час і значення вимірювання, наявність датчика та унікальність запису. Після виходу за межі створюється оповіщення. Вимірювання та журнал зберігаються в одній транзакції.
+
+А.2. Керування користувачами (Diagrams/activity-users.puml)
+Адміністратор змінює роль і статус користувача. Після збереження сервер відкликає його сесії.
+
+Додаток Б
+UML-діаграми послідовності
+
+Б.1. Зміна статусу користувача
+Адміністратор → Web API → MySQL → Web API → сховище сесій. Після відкликання токенів сервер повертає оновлений профіль.
+
+Б.2. Автентифікація (Diagrams/sequence-auth.puml)
+Сервер перевіряє обліковий запис і пароль. У разі успіху повертає токен, у разі помилки – код 401.
+
+Б.3. Реєстрація відхилення (Diagrams/sequence-alert.puml)
+Сервер передає значення та межі до BusinessRules, реєструє оповіщення за потреби й повертає код 201.
+
+Додаток В
+Лістинг ShelterCare.Api/BusinessRules.cs
+
+   1  public static class BusinessRules
+   2  {
+   3      // Межі включні; відхиленням вважається вихід за них.
+   4      public static bool IsOutside(decimal value, decimal min, decimal max)
+   5          => value < min || value > max;
+   6  
+   7      public static bool HasSpace(int occupied, int capacity) => occupied < capacity;
+   8  
+   9      public static (decimal? Min, decimal? Max, decimal? Average) Temperature(IReadOnlyList<decimal> values)
+  10          => values.Count == 0 ? (null, null, null) : (values.Min(), values.Max(), decimal.Round(values.Average(), 2));
+  11  
+  12      public static decimal? OnTimePercent(int timely, int completed)
+  13          => completed == 0 ? null : decimal.Round(100m * timely / completed, 2);
+  14  }
+
+Додаток Г
+Лістинг ShelterCare.Api/Program.cs
+
+   1  using Microsoft.EntityFrameworkCore;
+   2  using Microsoft.AspNetCore.Identity;
+   3  using MySql.Data.MySqlClient;
+   4  using System.Collections.Concurrent;
+   5  using System.Security.Cryptography;
+   6  
+   7  var builder = WebApplication.CreateBuilder(args);
+   8  var connection = builder.Configuration.GetConnectionString("Shelter")
+   9      ?? throw new InvalidOperationException("Set ConnectionStrings__Shelter");
+  10  builder.Services.AddDbContext<ShelterDb>(o => o.UseMySQL(connection));
+  11  var app = builder.Build();
+  12  var hasher = new PasswordHasher<Account>();
+  13  var sessions = new ConcurrentDictionary<string, (int Id, DateTime Until)>();
+  14  var writeLock = new SemaphoreSlim(1);
+  15  using (var scope = app.Services.CreateScope())
+  16  {
+  17      var db = scope.ServiceProvider.GetRequiredService<ShelterDb>();
+  18      await db.Database.EnsureCreatedAsync();
+  19      if (!await db.Set<Account>().AnyAsync())
+  20      {
+  21          var password = Environment.GetEnvironmentVariable("SHELTER_ADMIN_PASSWORD");
+  22          if (string.IsNullOrWhiteSpace(password) || password.Length < 12)
+  23              throw new InvalidOperationException("Set SHELTER_ADMIN_PASSWORD (12+ characters)");
+  24          var initialAdmin = new Account { Login = "admin", Role = "admin", PasswordHash = "" };
+  25          initialAdmin.PasswordHash = hasher.HashPassword(initialAdmin, password);
+  26          db.Add(initialAdmin);
+  27      }
+  28      if (!await db.Set<Settings>().AnyAsync()) db.Add(new Settings());
+  29      await db.SaveChangesAsync();
+  30  }
+  31  app.UseDefaultFiles();
+  32  app.UseStaticFiles();
+  33  
+  34  // Усі зміни серіалізовані в межах одного екземпляра сервера.
+  35  app.Use(async (ctx, next) =>
+  36  {
+  37      bool locked = ctx.Request.Method != "GET";
+  38      if (locked) await writeLock.WaitAsync();
+  39      try { await next(); }
+  40      catch (DbUpdateException e) when (e.GetBaseException() is MySqlException { Number: 1062 or 1451 or 1452 })
+  41      { await Results.Conflict(new { error = "Дублікат або порушення зв’язку" }).ExecuteAsync(ctx); }
+  42      finally { if (locked) writeLock.Release(); }
+  43  });
+  44  
+  45  app.Use(async (ctx, next) =>
+  46  {
+  47      if (!ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path == "/api/auth/login")
+  48      { await next(); return; }
+  49      var header = ctx.Request.Headers.Authorization.ToString();
+  50      var key = header.StartsWith("Bearer ") ? Digest(header[7..]) : "";
+  51      var db = ctx.RequestServices.GetRequiredService<ShelterDb>();
+  52      if (!sessions.TryGetValue(key, out var session) || session.Until <= DateTime.UtcNow ||
+  53          await db.FindAsync<Account>(session.Id) is not Account actor || !actor.Active)
+  54      { await Results.Unauthorized().ExecuteAsync(ctx); return; }
+  55      ctx.Items["actor"] = actor;
+  56      ctx.Items["key"] = key;
+  57      await next();
+  58  });
+  59  
+  60  app.MapPost("/api/auth/login", async Task<IResult> (Credentials input, ShelterDb db) =>
+  61  {
+  62      var name = input.Login?.Trim().ToLowerInvariant();
+  63      var user = await db.Set<Account>().SingleOrDefaultAsync(x => x.Login == name);
+  64      if (user is null || !user.Active || input.Password is null ||
+  65          hasher.VerifyHashedPassword(user, user.PasswordHash, input.Password) == PasswordVerificationResult.Failed)
+  66          return Results.Unauthorized();
+  67      var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+  68      foreach (var old in sessions.Where(x => x.Value.Until <= DateTime.UtcNow)) sessions.TryRemove(old.Key, out _);
+  69      sessions[Digest(token)] = (user.Id, DateTime.UtcNow.AddHours(8));
+  70      Log(db, user, "login", "Вхід до системи");
+  71      await db.SaveChangesAsync();
+  72      return Results.Ok(new { token, user = Public(user) });
+  73  });
+  74  app.MapPost("/api/auth/logout", (HttpContext ctx) =>
+  75  {
+  76      sessions.TryRemove((string)ctx.Items["key"]!, out _);
+  77      return Results.NoContent();
+  78  });
+  79  
+  80  var admin = app.MapGroup("/api/admin");
+  81  admin.MapGet("/users", async Task<IResult> (HttpContext c, ShelterDb db) =>
+  82      Is(c,"admin") ? Results.Ok((await db.Set<Account>().AsNoTracking().ToListAsync()).Select(Public)) : Results.StatusCode(403));
+  83  admin.MapGet("/users/{id:int}", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+  84  {
+  85      if(!Is(c,"admin")) return Results.StatusCode(403);
+  86      return await db.FindAsync<Account>(id) is Account u ? Results.Ok(Public(u)) : Results.NotFound();
+  87  });
+  88  admin.MapPost("/users", async Task<IResult> (HttpContext c, NewUser v, ShelterDb db) =>
+  89  {
+  90      if (!Is(c,"admin")) return Results.StatusCode(403);
+  91      var login = v.Login?.Trim().ToLowerInvariant();
+  92      if (string.IsNullOrWhiteSpace(login) || login.Length > 60 || v.Password is null || v.Password.Length < 12 ||
+  93          !ValidRole(v.Role)) return Bad("Некоректний логін, роль або пароль (мін. 12 символів)");
+  94      var u = new Account { Login = login, PasswordHash = "", Role = v.Role };
+  95      u.PasswordHash = hasher.HashPassword(u, v.Password);
+  96      db.Add(u); Log(db, Actor(c), "user.create", login);
+  97      await db.SaveChangesAsync();
+  98      return Results.Created($"/api/admin/users/{u.Id}", Public(u));
+  99  });
+ 100  admin.MapPut("/users/{id:int}", async Task<IResult> (HttpContext c, int id, UserUpdate v, ShelterDb db) =>
+ 101  {
+ 102      if (!Is(c,"admin")) return Results.StatusCode(403);
+ 103      if (!ValidRole(v.Role)) return Bad("Невідома роль");
+ 104      var u = await db.FindAsync<Account>(id);
+ 105      if (u is null) return Results.NotFound();
+ 106      if (id == Actor(c).Id && (!v.Active || v.Role != "admin")) return Conflict("Не можна заблокувати або понизити власний акаунт");
+ 107      u.Role = v.Role; u.Active = v.Active;
+ 108      Log(db, Actor(c), "user.update", u.Login);
+ 109      await db.SaveChangesAsync();
+ 110      foreach (var session in sessions.Where(x => x.Value.Id == id)) sessions.TryRemove(session.Key, out _);
+ 111      return Results.Ok(Public(u));
+ 112  });
+ 113  admin.MapGet("/settings", async Task<IResult> (HttpContext c, ShelterDb db) =>
+ 114      Is(c,"admin") ? Results.Ok(await db.Set<Settings>().SingleAsync()) : Results.StatusCode(403));
+ 115  admin.MapPut("/settings", async Task<IResult> (HttpContext c, Limits v, ShelterDb db) =>
+ 116  {
+ 117      if (!Is(c,"admin")) return Results.StatusCode(403);
+ 118      if (v.MinCelsius < -50 || v.MaxCelsius > 80 || v.MinCelsius >= v.MaxCelsius ||
+ 119          decimal.Round(v.MinCelsius,2)!=v.MinCelsius || decimal.Round(v.MaxCelsius,2)!=v.MaxCelsius)
+ 120          return Bad("Потрібні коректні межі температури");
+ 121      var s = await db.Set<Settings>().SingleAsync();
+ 122      s.MinCelsius = v.MinCelsius; s.MaxCelsius = v.MaxCelsius;
+ 123      Log(db, Actor(c), "settings.update", $"{v.MinCelsius}..{v.MaxCelsius}");
+ 124      await db.SaveChangesAsync(); return Results.Ok(s);
+ 125  });
+ 126  admin.MapGet("/audit", async Task<IResult> (HttpContext c, ShelterDb db) =>
+ 127      Is(c,"admin") ? Results.Ok(await db.Set<Audit>().OrderByDescending(x=>x.Id).Take(100).ToListAsync()) : Results.StatusCode(403));
+ 128  
+ 129  Read<Animal>("animals"); Read<Enclosure>("enclosures"); Read<Stay>("stays");
+ 130  Read<Sensor>("sensors"); Read<Reading>("readings"); Read<Observation>("observations");
+ 131  Read<Alert>("alerts");
+ 132  
+ 133  app.MapPost("/api/animals", async Task<IResult>(HttpContext c, AnimalInput v, ShelterDb db) =>
+ 134  {
+ 135      if (!Staff(c)) return Results.StatusCode(403);
+ 136      if (!ValidText(v.Name,60) || !ValidText(v.Species,40)) return Bad("Кличка та вид обов’язкові");
+ 137      var a = new Animal { Name=v.Name.Trim(), Species=v.Species.Trim() };
+ 138      return await Add(db,c,a,"animals");
+ 139  });
+ 140  app.MapPut("/api/animals/{id:int}/archive", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 141  {
+ 142      if (!Staff(c)) return Results.StatusCode(403);
+ 143      var a=await db.FindAsync<Animal>(id);
+ 144      if(a is null) return Results.NotFound();
+ 145      if(await db.Set<Stay>().AnyAsync(s=>s.AnimalId==id && s.End==null)) return Conflict("Тварина ще перебуває у вольєрі");
+ 146      a.Archived=true; Log(db,Actor(c),"animal.archive",id.ToString()); await db.SaveChangesAsync();
+ 147      return Results.Ok(a);
+ 148  });
+ 149  app.MapPost("/api/enclosures", async Task<IResult>(HttpContext c, EnclosureInput v,ShelterDb db) =>
+ 150  {
+ 151      if(!Staff(c)) return Results.StatusCode(403);
+ 152      if(!ValidText(v.Code,24)||v.Capacity<1||v.Capacity>100) return Bad("Код та місткість 1–100");
+ 153      return await Add(db,c,new Enclosure {Code=v.Code.Trim(), Capacity=v.Capacity},"enclosures");
+ 154  });
+ 155  app.MapPost("/api/sensors", async Task<IResult>(HttpContext c, SensorInput v,ShelterDb db) =>
+ 156  {
+ 157      if(!Is(c,"admin")) return Results.StatusCode(403);
+ 158      if(!ValidText(v.Serial,32)) return Bad("Серійний номер обов’язковий");
+ 159      if(await db.FindAsync<Enclosure>(v.EnclosureId) is null) return Results.NotFound();
+ 160      return await Add(db,c,new Sensor{EnclosureId=v.EnclosureId,Serial=v.Serial.Trim()},"sensors");
+ 161  });
+ 162  app.MapPost("/api/stays/move", async Task<IResult>(HttpContext c, MoveInput v,ShelterDb db) =>
+ 163  {
+ 164      if(!Staff(c)) return Results.StatusCode(403);
+ 165      var animal=await db.FindAsync<Animal>(v.AnimalId);
+ 166      var enclosure=await db.FindAsync<Enclosure>(v.EnclosureId);
+ 167      if(animal is null || enclosure is null) return Results.NotFound();
+ 168      if(animal.Archived) return Conflict("Тварину архівовано");
+ 169      var now=DateTime.UtcNow;
+ 170      var old=await db.Set<Stay>().SingleOrDefaultAsync(x=>x.AnimalId==v.AnimalId && x.End==null);
+ 171      if(old?.EnclosureId==v.EnclosureId) return Conflict("Вже в цьому вольєрі");
+ 172      var occupied=await db.Set<Stay>().CountAsync(x=>x.EnclosureId==v.EnclosureId && x.End==null);
+ 173      if(!BusinessRules.HasSpace(occupied,enclosure.Capacity)) return Conflict("Вольєр заповнений");
+ 174      if(old is not null) old.End=now;
+ 175      var stay=new Stay{AnimalId=v.AnimalId,EnclosureId=v.EnclosureId,Start=now};
+ 176      db.Add(stay); Log(db,Actor(c),"stay.move",$"{v.AnimalId} -> {v.EnclosureId}");
+ 177      await db.SaveChangesAsync(); return Results.Created($"/api/stays/{stay.Id}",stay);
+ 178  });
+ 179  app.MapPut("/api/stays/{id:int}/close", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 180  {
+ 181      if(!Staff(c)) return Results.StatusCode(403);
+ 182      var s=await db.FindAsync<Stay>(id); if(s is null) return Results.NotFound();
+ 183      if(s.End is not null) return Conflict("Період уже закритий");
+ 184      s.End=DateTime.UtcNow; Log(db,Actor(c),"stay.close",id.ToString()); await db.SaveChangesAsync(); return Results.Ok(s);
+ 185  });
+ 186  
+ 187  app.MapPost("/api/readings", async Task<IResult>(HttpContext c, ReadingInput v,ShelterDb db) =>
+ 188  {
+ 189      if(!Is(c,"device","admin")) return Results.StatusCode(403);
+ 190      if(v.MeasuredAt.Kind!=DateTimeKind.Utc || v.MeasuredAt>DateTime.UtcNow.AddMinutes(1) ||
+ 191          v.Celsius < -50 || v.Celsius > 80 || decimal.Round(v.Celsius,2)!=v.Celsius) return Bad("Потрібні час UTC та температура -50..80");
+ 192      var sensor=await db.FindAsync<Sensor>(v.SensorId); if(sensor is null) return Results.NotFound();
+ 193      if(await db.Set<Reading>().AnyAsync(x=>x.SensorId==v.SensorId && x.MeasuredAt==v.MeasuredAt)) return Conflict("Повторне вимірювання");
+ 194      var r=new Reading{SensorId=v.SensorId,MeasuredAt=v.MeasuredAt,Celsius=v.Celsius};
+ 195      var limits=await db.Set<Settings>().SingleAsync();
+ 196      await using var tx=await db.Database.BeginTransactionAsync();
+ 197      db.Add(r); await db.SaveChangesAsync();
+ 198      var abnormal=BusinessRules.IsOutside(v.Celsius,limits.MinCelsius,limits.MaxCelsius);
+ 199      if(abnormal) db.Add(new Alert{ReadingId=r.Id,EnclosureId=sensor.EnclosureId,CreatedAt=DateTime.UtcNow,Message="Температура поза налаштованими межами"});
+ 200      Log(db,Actor(c),"reading.create",r.Id.ToString()); await db.SaveChangesAsync(); await tx.CommitAsync();
+ 201      return Results.Created($"/api/readings/{r.Id}",new {reading=r,abnormal});
+ 202  });
+ 203  app.MapPut("/api/alerts/{id:int}/resolve", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 204  {
+ 205      if(!Staff(c)) return Results.StatusCode(403);
+ 206      var a=await db.FindAsync<Alert>(id); if(a is null) return Results.NotFound();
+ 207      a.Resolved=true; Log(db,Actor(c),"alert.resolve",id.ToString()); await db.SaveChangesAsync(); return Results.Ok(a);
+ 208  });
+ 209  app.MapPost("/api/observations", async Task<IResult>(HttpContext c, ObservationInput v,ShelterDb db) =>
+ 210  {
+ 211      if(!Is(c,"admin","staff","volunteer")) return Results.StatusCode(403);
+ 212      if(!ValidText(v.Note,500)) return Bad("Потрібна нотатка");
+ 213      var stay=await db.FindAsync<Stay>(v.StayId); if(stay is null) return Results.NotFound();
+ 214      if(stay.End is not null) return Conflict("Період закритий");
+ 215      return await Add(db,c,new Observation{StayId=v.StayId,Note=v.Note.Trim(),Author=Actor(c).Login,CreatedAt=DateTime.UtcNow},"observations");
+ 216  });
+ 217  app.MapGet("/api/tasks", async Task<IResult>(HttpContext c,ShelterDb db) =>
+ 218  {
+ 219      if(!Is(c,"admin","staff","volunteer")) return Results.StatusCode(403);
+ 220      var q=db.Set<CareTask>().AsQueryable();
+ 221      if(Is(c,"volunteer")) { var actorId=Actor(c).Id; q=q.Where(x=>x.AssigneeId==actorId); }
+ 222      return Results.Ok(await q.OrderBy(x=>x.DueAt).ToListAsync());
+ 223  });
+ 224  app.MapGet("/api/tasks/{id:int}", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 225  {
+ 226      if(!Is(c,"admin","staff","volunteer")) return Results.StatusCode(403);
+ 227      var t=await db.FindAsync<CareTask>(id);
+ 228      if(t is null) return Results.NotFound();
+ 229      if(Is(c,"volunteer")&&t.AssigneeId!=Actor(c).Id) return Results.StatusCode(403);
+ 230      return Results.Ok(t);
+ 231  });
+ 232  app.MapPost("/api/tasks", async Task<IResult>(HttpContext c,TaskInput v,ShelterDb db) =>
+ 233  {
+ 234      if(!Staff(c)) return Results.StatusCode(403);
+ 235      if(!ValidText(v.Title,120)||v.DueAt.Kind!=DateTimeKind.Utc||v.DueAt<=DateTime.UtcNow) return Bad("Назва та майбутній термін UTC");
+ 236      var stay=await db.FindAsync<Stay>(v.StayId); var assignee=await db.FindAsync<Account>(v.AssigneeId);
+ 237      if(stay is null || assignee is null) return Results.NotFound();
+ 238      if(stay.End is not null || !assignee.Active || assignee.Role is not ("staff" or "volunteer")) return Conflict("Період закритий або виконавець недоступний");
+ 239      return await Add(db,c,new CareTask{StayId=v.StayId,Title=v.Title.Trim(),AssigneeId=v.AssigneeId,DueAt=v.DueAt,Done=false},"tasks");
+ 240  });
+ 241  app.MapPut("/api/tasks/{id:int}/complete", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 242  {
+ 243      if(!Is(c,"admin","staff","volunteer")) return Results.StatusCode(403);
+ 244      var t=await db.FindAsync<CareTask>(id); if(t is null) return Results.NotFound();
+ 245      if(!Staff(c)&&t.AssigneeId!=Actor(c).Id) return Results.StatusCode(403);
+ 246      if(t.Done) return Conflict("Завдання вже виконано");
+ 247      t.Done=true; t.DoneAt=DateTime.UtcNow; Log(db,Actor(c),"task.complete",id.ToString()); await db.SaveChangesAsync(); return Results.Ok(t);
+ 248  });
+ 249  app.MapPut("/api/tasks/{id:int}/confirm", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 250  {
+ 251      if(!Staff(c)) return Results.StatusCode(403);
+ 252      var t=await db.FindAsync<CareTask>(id); if(t is null) return Results.NotFound();
+ 253      if(!t.Done||t.ConfirmedAt is not null) return Conflict("Потрібне виконане непідтверджене завдання");
+ 254      t.ConfirmedAt=DateTime.UtcNow; Log(db,Actor(c),"task.confirm",id.ToString()); await db.SaveChangesAsync(); return Results.Ok(t);
+ 255  });
+ 256  app.MapGet("/api/monitoring/queue", async Task<IResult>(HttpContext c,ShelterDb db) =>
+ 257  {
+ 258      if(!Staff(c)) return Results.StatusCode(403);
+ 259      var now=DateTime.UtcNow;
+ 260      return Results.Ok(new {
+ 261          overdue=await db.Set<CareTask>().Where(x=>!x.Done&&x.DueAt<now).ToListAsync(),
+ 262          unconfirmed=await db.Set<CareTask>().Where(x=>x.Done&&x.ConfirmedAt==null).ToListAsync(),
+ 263          alerts=await db.Set<Alert>().Where(x=>!x.Resolved).ToListAsync()
+ 264      });
+ 265  });
+ 266  app.MapGet("/api/monitoring/animals/{id:int}", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 267  {
+ 268      if(!Staff(c)) return Results.StatusCode(403);
+ 269      if(await db.FindAsync<Animal>(id) is null) return Results.NotFound();
+ 270      var readings=await (from s in db.Set<Stay>() join sensor in db.Set<Sensor>() on s.EnclosureId equals sensor.EnclosureId
+ 271          join r in db.Set<Reading>() on sensor.Id equals r.SensorId
+ 272          where s.AnimalId==id && r.MeasuredAt>=s.Start && (s.End==null||r.MeasuredAt<s.End)
+ 273          select r).ToListAsync();
+ 274      var values=readings.Select(x=>x.Celsius).ToList();
+ 275      var tasks=await (from t in db.Set<CareTask>() join s in db.Set<Stay>() on t.StayId equals s.Id where s.AnimalId==id select t).ToListAsync();
+ 276      var done=tasks.Where(t=>t.DoneAt.HasValue).ToList();
+ 277      var summary=BusinessRules.Temperature(values);
+ 278      return Results.Ok(new {count=values.Count,min=summary.Min,max=summary.Max,average=summary.Average,
+ 279          completed=done.Count,onTimePercent=BusinessRules.OnTimePercent(done.Count(t=>t.DoneAt<=t.DueAt),done.Count),
+ 280          readingIds=readings.Select(x=>x.Id)});
+ 281  });
+ 282  app.Run("http://127.0.0.1:5080");
+ 283  
+ 284  void Read<T>(string resource) where T:Record
+ 285  {
+ 286      app.MapGet("/api/"+resource, async Task<IResult>(HttpContext c,ShelterDb db) =>
+ 287          Is(c,"admin","staff") ? Results.Ok(await db.Set<T>().AsNoTracking().OrderBy(x=>x.Id).ToListAsync()) : Results.StatusCode(403));
+ 288      app.MapGet("/api/"+resource+"/{id:int}", async Task<IResult>(HttpContext c,int id,ShelterDb db) =>
+ 289      {
+ 290          if(!Staff(c)) return Results.StatusCode(403);
+ 291          return await db.FindAsync<T>(id) is T item ? Results.Ok(item) : Results.NotFound();
+ 292      });
+ 293  }
+ 294  static async Task<IResult> Add<T>(ShelterDb db,HttpContext c,T item,string resource) where T:Record
+ 295  {
+ 296      db.Add(item); Log(db,Actor(c),resource+".create",resource);
+ 297      await db.SaveChangesAsync(); return Results.Created($"/api/{resource}/{item.Id}",item);
+ 298  }
+ 299  static Account Actor(HttpContext c)=>(Account)c.Items["actor"]!;
+ 300  static bool Is(HttpContext c,params string[] roles)=>roles.Contains(Actor(c).Role);
+ 301  static bool Staff(HttpContext c)=>Is(c,"admin","staff");
+ 302  static bool ValidRole(string role)=>role is "admin" or "staff" or "volunteer" or "device";
+ 303  static bool ValidText(string? value,int n)=>!string.IsNullOrWhiteSpace(value)&&value.Trim().Length<=n;
+ 304  static object Public(Account u)=>new {u.Id,u.Login,u.Role,u.Active};
+ 305  static string Digest(string v)=>Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(v)));
+ 306  static IResult Bad(string s)=>Results.BadRequest(new {error=s});
+ 307  static IResult Conflict(string s)=>Results.Conflict(new {error=s});
+ 308  static void Log(ShelterDb db,Account actor,string action,string detail)=>db.Add(new Audit{At=DateTime.UtcNow,Actor=actor.Login,Action=action,Detail=detail});
+ 309  
+ 310  record Credentials(string Login,string Password);
+ 311  record NewUser(string Login,string Password,string Role);
+ 312  record UserUpdate(string Role,bool Active);
+ 313  record Limits(decimal MinCelsius,decimal MaxCelsius);
+ 314  record AnimalInput(string Name,string Species);
+ 315  record EnclosureInput(string Code,int Capacity);
+ 316  record SensorInput(int EnclosureId,string Serial);
+ 317  record MoveInput(int AnimalId,int EnclosureId);
+ 318  record ReadingInput(int SensorId,DateTime MeasuredAt,decimal Celsius);
+ 319  record ObservationInput(int StayId,string Note);
+ 320  record TaskInput(int StayId,string Title,int AssigneeId,DateTime DueAt);

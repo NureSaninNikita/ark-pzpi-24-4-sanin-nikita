@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ShelterCare.Api/ShelterCare.csproj" />
+  <Project Path="ShelterCare.Api/Tests/Rules/Rules.csproj" />
+</Solution>

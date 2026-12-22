@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShelterCare | API Lab 3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#182923;font:16px system-ui}header{background:#163b31;color:white;padding:20px 5%}header h1{margin:0;font-size:26px}header p{margin:4px 0;color:#d4e5db}main{max-width:1100px;margin:24px auto;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}section{background:white;border:1px solid #d5dfd9;padding:20px;border-radius:12px}h2{font-size:19px;margin:0 0 16px}label{display:block;font-weight:600;margin:12px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #b8c9bf;border-radius:7px;padding:10px;width:100%}textarea{font:14px monospace;min-height:130px}button{background:#21694f;color:white;cursor:pointer;margin-top:12px;border:0}button.secondary{background:#e5eee8;color:#194631}pre{white-space:pre-wrap;overflow-wrap:anywhere;min-height:150px;background:#102e27;color:#c5f1d8;padding:15px;border-radius:7px;font:14px monospace}#identity{font-weight:600;color:#21694f}.wide{grid-column:1/-1}.row{display:flex;gap:10px}.row>*{flex:1}@media(max-width:750px){main{grid-template-columns:1fr}}
+</style>
+<header><h1>ShelterCare</h1><p>Лабораторна №3 · Бізнес-логіка та адміністрування</p></header>
+<main><section><h2>Вхід до системи</h2><label>Логін</label><input id="login" value="admin"><label>Пароль</label><input id="password" type="password"><button id="sign">Увійти</button><button class="secondary" id="logout">Вийти</button><p id="identity">Не авторизовано</p></section>
+<section><h2>Приклади операцій</h2><label>Сценарій</label><select id="example"></select><p>Спочатку увійдіть. Виберіть сценарій, замініть ID на отримані в попередніх відповідях та надішліть запит.</p><button id="load">Заповнити запит</button><a href="/api-spec.txt">Специфікація API</a></section>
+<section><h2>HTTP-запит</h2><div class="row"><div><label>Метод</label><select id="method"><option>GET</option><option>POST</option><option>PUT</option></select></div><div><label>Шлях</label><input id="path" value="/api/admin/users"></div></div><label>JSON</label><textarea id="body">{}</textarea><button id="send">Надіслати</button></section>
+<section><h2>Результат</h2><pre id="result">Очікування запиту</pre></section></main>
+<script>
+const $=id=>document.getElementById(id);let token="";
+const utc=(seconds=0)=>new Date(Date.now()+seconds*1000).toISOString();
+const examples=[
+["Користувачі","GET","/api/admin/users",{}],
+["Створити волонтера","POST","/api/admin/users",{login:"volunteer1",password:"ChangeMe12345!",role:"volunteer"}],
+["Заблокувати користувача","PUT","/api/admin/users/2",{role:"volunteer",active:false}],
+["Межі температури","PUT","/api/admin/settings",{minCelsius:18,maxCelsius:27}],
+["Зареєструвати тварину","POST","/api/animals",{name:"Луна",species:"кіт"}],
+["Створити вольєр","POST","/api/enclosures",{code:"A-01",capacity:1}],
+["Перемістити тварину","POST","/api/stays/move",{animalId:1,enclosureId:1}],
+["Зареєструвати датчик","POST","/api/sensors",{enclosureId:1,serial:"T-01"}],
+["Вимірювання поза межами","POST","/api/readings",{sensorId:1,measuredAt:"NOW",celsius:30}],
+["Створити завдання","POST","/api/tasks",{stayId:1,title:"Замінити воду",assigneeId:2,dueAt:"LATER"}],
+["Завдання","GET","/api/tasks",{}],["Виконати завдання","PUT","/api/tasks/1/complete",{}],["Підтвердити завдання","PUT","/api/tasks/1/confirm",{}],
+["Спостереження","POST","/api/observations",{stayId:1,note:"Активна"}],
+["Черга перевірок","GET","/api/monitoring/queue",{}],["Статистика тварини","GET","/api/monitoring/animals/1",{}],["Журнал аудиту","GET","/api/admin/audit",{}]
+];
+examples.forEach((v,i)=>{const o=document.createElement("option");o.value=i;o.textContent=v[0];$("example").append(o)});
+$("load").onclick=()=>{const [,m,p,b]=examples[+$("example").value];$("method").value=m;$("path").value=p;$("body").value=JSON.stringify(b,null,2).replace('"NOW"',JSON.stringify(utc())).replace('"LATER"',JSON.stringify(utc(3600)))};
+async function request(m,p,b){const h={"Content-Type":"application/json"};if(token)h.Authorization="Bearer "+token;const r=await fetch(p,{method:m,headers:h,...(m==="GET"?{}:{body:JSON.stringify(b)})});let value;const t=await r.text();try{value=JSON.parse(t)}catch{value=t}return [r.status,value]}
+function show(status,value){$("result").textContent="HTTP "+status+"\n"+(typeof value==="string"?value:JSON.stringify(value,null,2))}
+$("sign").onclick=async()=>{try{const [status,v]=await request("POST","/api/auth/login",{login:$("login").value,password:$("password").value});$("password").value="";if(status===200){token=v.token;$("identity").textContent=v.user.login+" · "+v.user.role;show(status,v.user)}else{token="";$("identity").textContent="Не авторизовано";show(status,v)}}catch(e){show("Error",String(e))}};
+$("logout").onclick=async()=>{try{const [s,v]=await request("POST","/api/auth/logout",{});show(s,v)}catch(e){show("Error",String(e))}finally{token="";$("identity").textContent="Не авторизовано"}};
+$("send").onclick=async()=>{try{const m=$("method").value,p=$("path").value;if(!p.startsWith("/api/"))throw Error("Потрібен локальний шлях /api/");const [s,v]=await request(m,p,m==="GET"?null:JSON.parse($("body").value));show(s,v)}catch(e){show("Error",String(e))}};
+</script></html>

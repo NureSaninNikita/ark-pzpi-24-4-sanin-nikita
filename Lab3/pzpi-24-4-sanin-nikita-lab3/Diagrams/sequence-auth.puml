@@ -1,0 +1,16 @@
+@startuml
+actor Клієнт as C
+participant "ShelterCare API" as A
+database MySQL as D
+participant "Сесії" as S
+C -> A : POST /api/auth/login
+A -> D : Знайти обліковий запис
+D --> A : Дані облікового запису
+alt Обліковий запис активний і пароль правильний
+ A -> S : Зберегти хеш токена на 8 годин
+ A -> D : Записати вхід до журналу
+ A --> C : 200, токен та профіль
+else Помилка входу
+ A --> C : 401
+end
+@enduml

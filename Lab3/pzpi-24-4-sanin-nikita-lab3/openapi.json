@@ -1,0 +1,976 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ShelterCare",
+    "version": "3.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5080"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "summary": "POST /api/auth/login",
+        "description": "Доступ — усі",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "login",
+                  "password"
+                ],
+                "properties": {
+                  "login": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "POST /api/auth/logout",
+        "description": "Доступ — admin, staff, volunteer, device",
+        "responses": {
+          "204": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "summary": "GET /api/admin/users",
+        "description": "Доступ — admin",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/admin/users",
+        "description": "Доступ — admin",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "login",
+                  "password",
+                  "role"
+                ],
+                "properties": {
+                  "login": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}": {
+      "get": {
+        "summary": "GET /api/admin/users/{id}",
+        "description": "Доступ — admin",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "PUT /api/admin/users/{id}",
+        "description": "Доступ — admin",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "role",
+                  "active"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings": {
+      "get": {
+        "summary": "GET /api/admin/settings",
+        "description": "Доступ — admin",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "put": {
+        "summary": "PUT /api/admin/settings",
+        "description": "Доступ — admin",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "minCelsius",
+                  "maxCelsius"
+                ],
+                "properties": {
+                  "minCelsius": {
+                    "type": "number"
+                  },
+                  "maxCelsius": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/audit": {
+      "get": {
+        "summary": "GET /api/admin/audit",
+        "description": "Доступ — admin",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      }
+    },
+    "/api/animals": {
+      "get": {
+        "summary": "GET /api/animals",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/animals",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "species"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "species": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/animals/{id}": {
+      "get": {
+        "summary": "GET /api/animals/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/enclosures": {
+      "get": {
+        "summary": "GET /api/enclosures",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/enclosures",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "capacity"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "capacity": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/enclosures/{id}": {
+      "get": {
+        "summary": "GET /api/enclosures/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/stays": {
+      "get": {
+        "summary": "GET /api/stays",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      }
+    },
+    "/api/stays/{id}": {
+      "get": {
+        "summary": "GET /api/stays/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sensors": {
+      "get": {
+        "summary": "GET /api/sensors",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/sensors",
+        "description": "Доступ — admin",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enclosureId",
+                  "serial"
+                ],
+                "properties": {
+                  "enclosureId": {
+                    "type": "integer"
+                  },
+                  "serial": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sensors/{id}": {
+      "get": {
+        "summary": "GET /api/sensors/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/readings": {
+      "get": {
+        "summary": "GET /api/readings",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/readings",
+        "description": "Доступ — admin, device",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sensorId",
+                  "measuredAt",
+                  "celsius"
+                ],
+                "properties": {
+                  "sensorId": {
+                    "type": "integer"
+                  },
+                  "measuredAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "celsius": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/readings/{id}": {
+      "get": {
+        "summary": "GET /api/readings/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/observations": {
+      "get": {
+        "summary": "GET /api/observations",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/observations",
+        "description": "Доступ — admin, staff, volunteer",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "stayId",
+                  "note"
+                ],
+                "properties": {
+                  "stayId": {
+                    "type": "integer"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/observations/{id}": {
+      "get": {
+        "summary": "GET /api/observations/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "summary": "GET /api/alerts",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      }
+    },
+    "/api/alerts/{id}": {
+      "get": {
+        "summary": "GET /api/alerts/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/animals/{id}/archive": {
+      "put": {
+        "summary": "PUT /api/animals/{id}/archive",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/stays/move": {
+      "post": {
+        "summary": "POST /api/stays/move",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "animalId",
+                  "enclosureId"
+                ],
+                "properties": {
+                  "animalId": {
+                    "type": "integer"
+                  },
+                  "enclosureId": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stays/{id}/close": {
+      "put": {
+        "summary": "PUT /api/stays/{id}/close",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/alerts/{id}/resolve": {
+      "put": {
+        "summary": "PUT /api/alerts/{id}/resolve",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tasks/{id}": {
+      "get": {
+        "summary": "GET /api/tasks/{id}",
+        "description": "Доступ — admin, staff, volunteer (власні завдання)",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "summary": "GET /api/tasks",
+        "description": "Доступ — admin, staff, volunteer",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/tasks",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "201": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "stayId",
+                  "title",
+                  "assigneeId",
+                  "dueAt"
+                ],
+                "properties": {
+                  "stayId": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "assigneeId": {
+                    "type": "integer"
+                  },
+                  "dueAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/{id}/complete": {
+      "put": {
+        "summary": "PUT /api/tasks/{id}/complete",
+        "description": "Доступ — admin, staff, volunteer",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tasks/{id}/confirm": {
+      "put": {
+        "summary": "PUT /api/tasks/{id}/confirm",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/monitoring/queue": {
+      "get": {
+        "summary": "GET /api/monitoring/queue",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        }
+      }
+    },
+    "/api/monitoring/animals/{id}": {
+      "get": {
+        "summary": "GET /api/monitoring/animals/{id}",
+        "description": "Доступ — admin, staff",
+        "responses": {
+          "200": {
+            "description": "Успішна операція"
+          },
+          "default": {
+            "description": "Помилка введення, доступу або стану ресурсу"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

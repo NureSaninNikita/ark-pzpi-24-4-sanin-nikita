@@ -1,0 +1,18 @@
+@startuml
+actor Пристрій as C
+participant "ShelterCare API" as A
+database MySQL as D
+participant BusinessRules as B
+C -> A : POST /api/readings
+A -> D : Перевірити датчик, дублікати й отримати межі
+D --> A : Датчик і параметри
+A -> D : BEGIN і INSERT Reading
+D --> A : ReadingId
+A -> B : IsOutside(value, min, max)
+B --> A : abnormal
+opt Значення поза межами
+ A -> D : INSERT Alert
+end
+A -> D : INSERT Audit та COMMIT
+A --> C : 201, reading і abnormal
+@enduml
