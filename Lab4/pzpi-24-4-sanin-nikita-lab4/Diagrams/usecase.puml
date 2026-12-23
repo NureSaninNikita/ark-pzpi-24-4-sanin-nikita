@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+actor "Працівник" as User
+actor "Адміністратор" as Admin
+actor "Сервер" as Server
+rectangle "IoT-вузол ShelterCare" {
+  User -- (Переглянути показники)
+  User -- (Викликати працівника)
+  User -- (Перевірити стан вузла)
+  (Передати події й вимірювання) -- Server
+  Admin -- (Налаштувати ваги та мережу)
+  Admin -- (Відновити параметри)
+}
+@enduml

@@ -1,0 +1,8 @@
+[
+  {
+    "Name": "ShelterCare",
+    "Projects": [
+      { "Path": "ShelterCare.Api\\ShelterCare.Api.csproj", "Action": "Start" }
+    ]
+  }
+]

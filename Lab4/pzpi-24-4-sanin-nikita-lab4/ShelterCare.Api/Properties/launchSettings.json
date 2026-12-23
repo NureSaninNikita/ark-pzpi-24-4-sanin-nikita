@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "ShelterCare": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "iot.html",
+      "applicationUrl": "https://localhost:7080;http://127.0.0.1:5080",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}
