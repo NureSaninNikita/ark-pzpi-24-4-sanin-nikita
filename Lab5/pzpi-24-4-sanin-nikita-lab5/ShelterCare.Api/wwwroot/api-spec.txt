@@ -1,0 +1,41 @@
+ShelterCare API v5 (Docker: http://127.0.0.1:5085)
+GET /health   без авторизації, 200 при доступності налаштувань
+JSON / UTF-8 / DateTime UTC (Z). Authorization: Bearer <token>, крім login.
+Позначення ролей: A admin; S staff; V volunteer; D device.
+POST /api/auth/login          усі    {login,password} -> 200 token,user; 401
+POST /api/auth/logout         A/S/V/D -> 204
+GET /api/admin/users          A      -> 200
+GET /api/admin/users/{id}     A      -> 200
+POST /api/admin/users         A      {login,password,role} -> 201
+PUT /api/admin/users/{id}     A      {role,active} -> 200 (відкликання сесій)
+GET /api/admin/settings       A      -> 200
+PUT /api/admin/settings       A      {minCelsius,maxCelsius} -> 200
+GET /api/admin/audit          A      -> 200 (останні 100 записів)
+GET /api/{resource}[/{id}]    A/S    -> 200 (animals,enclosures,stays,sensors,readings,observations,alerts)
+POST /api/animals             A/S    {name,species} -> 201
+PUT /api/animals/{id}/archive A/S    -> 200
+POST /api/enclosures          A/S    {code,capacity} -> 201
+POST /api/sensors             A      {enclosureId,serial} -> 201
+POST /api/stays/move          A/S    {animalId,enclosureId} -> 201
+PUT /api/stays/{id}/close     A/S    -> 200
+POST /api/readings            A/D    {sensorId,measuredAt,celsius} -> 201 reading,abnormal
+PUT /api/alerts/{id}/resolve  A/S    -> 200
+POST /api/observations        A/S/V  {stayId,note} -> 201
+GET /api/tasks[/{id}]         A/S/V  -> 200 (V лише призначені)
+POST /api/tasks               A/S    {stayId,title,assigneeId,dueAt} -> 201
+PUT /api/tasks/{id}/complete  A/S/V  -> 200 (V лише призначені)
+PUT /api/tasks/{id}/confirm   A/S    -> 200
+GET /api/monitoring/queue     A/S    -> 200 overdue,unconfirmed,alerts
+GET /api/monitoring/animals/{id} A/S -> 200 count,min,max,average,completed,onTimePercent,readingIds
+Помилки: 400 некоректні дані; 401 відсутня/недійсна сесія; 403 недостатньо прав;
+404 не знайдено; 409 конфлікт бізнес-правила або цілісності.
+Операції PUT без параметрів не потребують JSON.
+
+IoT
+GET /api/iot/sensors                    A/S/D -> [{id,serial,code}]
+POST /api/iot/register                  A     {code,serial} -> 201 {id} або 409
+GET /api/iot/events?sensorId=1          A/S/D -> до 30 останніх подій
+POST /api/iot/events                    A/D   -> 201 або 200 при повторі того ж пакета
+Обов’язкові поля: id (рядок до 80 символів), sensorId, measuredAt (UTC), type.
+sample: celsius, humidity, water (г). close: duration (мс). open, call: без додаткових полів.
+400 — хибний формат, 401 — недійсний токен, 403 — роль, 404 — датчик, 409 — конфлікт.

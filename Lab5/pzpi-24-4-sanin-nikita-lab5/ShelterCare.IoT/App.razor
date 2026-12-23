@@ -1,0 +1,68 @@
+@inject HttpClient Http
+@inject IJSRuntime JS
+@implements IDisposable
+<header><b>✚ &nbsp; ShelterCare</b><span> / &nbsp; Сенсорний вузол</span>
+<a class="push" href="/" target="_blank" rel="noopener">Адміністрування та API</a>
+@if (user!=null){<button @onclick="Logout">Вийти · @user.Login</button>}</header>
+<main>
+@if (!string.IsNullOrEmpty(error)){<div class="error" role="alert">@error</div>}
+@if (user==null)
+{
+    <section class="login"><h1>Вхід до ShelterCare</h1>
+    <p>Використайте обліковий запис адміністратора або пристрою.</p>
+    <form @onsubmit="Login" @onsubmit:preventDefault>
+    <label>Логін<input id="login" @bind="login" autocomplete="username" /></label>
+    <label>Пароль<input id="password" type="password" @bind="password" autocomplete="current-password" /></label>
+    <button class="primary" disabled="@busy">Увійти</button></form></section>
+}
+else
+{
+    <article><div><h1>Моніторинг вольєра</h1>
+    <p><select id="sensor" aria-label="Датчик" value="@sensor" @onchange="ChangeSensor" disabled="@(contact.Open||running||sending||!online||switching)">
+    @foreach(var s in sensors){<option value="@s.Id">@s.Code · @s.Serial (#@s.Id)</option>}
+    </select></p></div>
+    <div class="row"><span class="tag">@(online?status:"Офлайн")</span>
+    <button @onclick="Network" disabled="@sending">@(online?"Вимкнути мережу":"Відновити мережу")</button></div></article>
+    @if(user.Role=="admin" && online){
+    <details open="@(sensors.Count==0)"><summary>Зареєструвати новий вольєр і датчик</summary>
+    <p>Використовуйте унікальні коди. Дані зберігаються у спільній базі MySQL.</p>
+    <div class="row"><label>Код вольєра<input id="code" @bind="code" /></label>
+    <label>Серійний номер<input id="serial" @bind="serial" /></label>
+    <button disabled="@(busy||contact.Open||running||sending)" @onclick="Register">Створити</button></div></details><br/>
+    }
+    @if(sensor>0){
+    <div class="metrics">
+    <section>Температура<strong>@(last==null?"—":$"{last.Celsius} °C")</strong><small>Датчик № @sensor</small></section>
+    <section>Вологість<strong>@(last==null?"—":$"{last.Humidity} %")</strong><small>Відносна вологість</small></section>
+    <section>Вода в мисці<strong id="water">@(last==null?"—":$"{last.Water} г")</strong><small>Медіана · @median</small></section>
+    <section>Черга передачі<strong id="queue">@queue.Count / 100</strong><small>Для поточного датчика</small></section>
+    </div>
+    <div class="grid"><section><h2>Віртуальні датчики</h2>
+    <div class="row"><label>Температура, °C<input id="temp" type="number" step="0.01" @bind="temperature"/></label>
+    <label>Вологість, %<input type="number" step="0.01" @bind="humidity"/></label></div>
+    <label>П’ять відліків HX711 через кому<input id="raw" @bind="raw"/></label>
+    <div class="row"><button class="primary" @onclick="Sample">Виміряти</button>
+    <button @onclick="ToggleAuto">@(running?"Зупинити авто":$"Авто · {config.Interval} с")</button></div>
+    <hr/><div class="row"><button disabled="@switching" @onclick="Door">@(contact.Open?"Зачинити":"Відчинити")</button>
+    <button class="warn" @onclick="Call">Викликати працівника</button></div></section>
+    <section><h2>Налаштування вузла</h2>
+    <div class="row"><label>Нуль<input type="number" @bind="zero"/></label>
+    <label>Відл. / г<input id="scale" type="number" step="0.01" @bind="scale"/></label>
+    <label>Миска, г<input id="tare" type="number" step="0.01" @bind="tare"/></label></div>
+    <div class="row"><label>Інтервал, с<input type="number" @bind="interval"/></label>
+    <label>SSID (імітація)<input @bind="ssid"/></label></div>
+    <div class="row"><button class="primary" @onclick="Save">Зберегти</button>
+    <button @onclick="Restart" disabled="@(sending||contact.Open)">Перезапустити</button><button @onclick="Reset">Скинути</button></div>
+    <hr/><small>BLE (імітація) · @config.Ssid · @(contact.Open?"відчинено":"зачинено") · @(online?"онлайн":"офлайн")</small></section></div>
+    <section><article><h2>Журнал MySQL · останні 30 подій</h2>
+    <button disabled="@(!online||sending)" @onclick="Sync">Синхронізувати</button></article>
+    <div id="history"><table><thead><tr><th>Дата й час UTC</th><th>Подія</th><th>Показники</th><th>Запис</th><th>Стан</th></tr></thead>
+    <tbody>@foreach(var e in history){
+    <tr class="@(e.Abnormal?"bad":"")"><td>@e.MeasuredAt.ToString("dd.MM.yyyy HH:mm:ss")</td><td>@Title(e.Type)</td>
+    <td>@(e.Type=="sample"?$"{e.Celsius:0.##} °C · {e.Humidity:0.##} % · {e.Water} г":e.Type=="close"?$"{e.Duration} мс":"—")</td>
+    <td>@(e.ReadingId==null?"—":$"Reading #{e.ReadingId}")</td><td>@(e.Abnormal?"Поза межами":"Прийнято")</td></tr>
+    }</tbody></table></div>
+    @if(history.Count==0){<p>Ще немає записів. Натисніть «Виміряти».</p>}</section>
+    } else {<p>Немає доступних датчиків. Адміністратор може зареєструвати перший вузол.</p>}
+}
+</main>
